@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 Real-Time Weather &amp; Environmental Monitoring</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <span class="badge">ESP32 · IoT · Blynk Cloud</span>
+        <h1>Real-Time Weather &amp; Environmental Monitoring</h1>
+        <p class="subtitle">
+          Team: Sneha Maity, Sonakshi Saha, Tanish Ram &middot; Supervisor: Prof. (Dr.) Sheli Sinha Chaudhuri (NSEC / Jadavpur University)
+        </p>
+      </div>
+      <div class="controls">
+        <label for="presetSelect" class="sr-only">Telemetry Preset</label>
+        <select id="presetSelect">
+          <option value="field">Field / Serial Test (33.1°C, 68.9%)</option>
+          <option value="wokwi">Wokwi Simulation (24.0°C, 40.0%)</option>
+          <option value="baseline">Blynk Baseline (25.0°C, 50.0%)</option>
+        </select>
+        <button id="toggleStreamBtn" type="button" class="btn">Pause Stream</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="status-banner" aria-live="polite">
+      <div><strong>Node Status:</strong> <span id="nodeStatus">ESP32 Online · Wi-Fi Connected</span></div>
+      <div><strong>Last Update:</strong> <span id="lastUpdated">--:--:--</span></div>
+      <div><strong>Context Alert:</strong> <span id="contextAlert">Normal local conditions</span></div>
+    </section>
+
+    <section class="grid-cards" id="telemetryCards">
+      <article class="card">
+        <span class="card-label">Temperature (DHT11)</span>
+        <div class="card-value" id="tempVal">-- °C</div>
+        <div class="card-meta">Digital sensor on GPIO 4</div>
+      </article>
+
+      <article class="card">
+        <span class="card-label">Humidity (DHT11)</span>
+        <div class="card-value" id="humVal">-- %</div>
+        <div class="card-meta">Relative humidity</div>
+      </article>
+
+      <article class="card">
+        <span class="card-label">Pressure (BMP280)</span>
+        <div class="card-value" id="presVal">-- hPa</div>
+        <div class="card-meta" id="altMeta">Est. Altitude: -- m (I²C GPIO 21/22)</div>
+      </article>
+
+      <article class="card">
+        <span class="card-label">Air Quality (MQ135)</span>
+        <div class="card-value" id="aqRawVal">-- raw</div>
+        <div class="card-meta" id="aqVoltMeta">12-bit ADC (GPIO 35): -- V</div>
+      </article>
+
+      <article class="card">
+        <span class="card-label">Rain Status</span>
+        <div class="card-value" id="rainVal">--</div>
+        <div class="card-meta" id="rainCodeMeta">GPIO 27 · R = --</div>
+      </article>
+
+      <article class="card">
+        <span class="card-label">Gas Status</span>
+        <div class="card-value" id="gasVal">--</div>
+        <div class="card-meta">GPIO 26 digital threshold</div>
+      </article>
+    </section>
+
+    <section class="panel two-col">
+      <div>
+        <h2>ESP32 Pin Configuration</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Pin</th>
+              <th>ESP32 Connection</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>DHT11</td><td>DATA / VCC / GND</td><td>GPIO 4 / 3.3V / GND</td></tr>
+            <tr><td>BMP280</td><td>SDA / SCL / VCC / GND</td><td>GPIO 21 / GPIO 22 / 3.3V / GND</td></tr>
+            <tr><td>MQ135</td><td>AO / DO</td><td>GPIO 35 (ADC) / GPIO 26</td></tr>
+            <tr><td>Rain Sensor</td><td>DO</td><td>GPIO 27</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <h2>Bill of Materials (₹760.00 Total)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Role</th>
+              <th>Cost (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>ESP32</td><td>Controller &amp; Wi-Fi</td><td>300.00</td></tr>
+            <tr><td>DHT11</td><td>Temp &amp; Humidity</td><td>60.00</td></tr>
+            <tr><td>BMP180 / BMP280</td><td>Barometric Pressure</td><td>100.00</td></tr>
+            <tr><td>MQ135</td><td>Air Quality Sensing</td><td>80.00</td></tr>
+            <tr><td>Rain Sensor Module</td><td>Rain / Water Detection</td><td>50.00</td></tr>
+            <tr><td>Breadboard &amp; Jumpers</td><td>Circuit Assembly</td><td>120.00</td></tr>
+            <tr><td>USB Power Supply</td><td>System Power</td><td>50.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>System Pipeline &amp; Mathematical Models</h2>
+      <p class="pipeline">
+        <strong>Pipeline:</strong> Environment &rarr; Sensors (DHT11, BMP280, MQ135, Rain) &rarr; ESP32 Edge Processing &rarr; Wi-Fi &rarr; Blynk Cloud &amp; Dashboard
+      </p>
+      <ul class="eq-list">
+        <li><strong>12-bit ADC Voltage:</strong> <code>V_out = (ADC / 4095) × V_ref</code> (with <code>V_ref = 3.3 V</code>)</li>
+        <li><strong>Rain Indicator:</strong> <code>R = 1</code> (Rain Detected) or <code>R = 0</code> (No Rain Detected)</li>
+        <li><strong>Barometric Altitude:</strong> <code>h = 44330 × (1 - (P / P0) ^ (1 / 5.255))</code> (<code>P0 = 1013.25 hPa</code>)</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
